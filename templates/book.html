@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Book – Passenger Details{% endblock %}
+
+{% block content %}
+<div class="container-sm" style="padding-top:2.5rem;padding-bottom:3rem;">
+
+  <!-- Steps -->
+  <div class="steps-bar">
+    {% set steps = [("1","Details","active"),("2","Flight",""),("3","Seat",""),("4","OTP",""),("5","Pay",""),("6","Done","")] %}
+    {% for num,label,state in steps %}
+    <div class="step-item {{ state }}">
+      <div class="step-num">{{ '✓' if state=='done' else num }}</div>
+      <div class="step-label">{{ label }}</div>
+    </div>
+    {% if not loop.last %}<div style="flex:1;height:2px;background:var(--border);margin-bottom:1.6rem;"></div>{% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h4>👤 Passenger Details</h4>
+      <p>Please enter your information to start booking</p>
+    </div>
+
+    {% if errors %}
+    <div class="alert alert-danger" style="flex-direction:column;gap:.3rem;">
+      <strong>⚠ Please fix the following:</strong>
+      {% for e in errors %}<div>• {{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('book') }}" id="bookForm">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" class="form-control {% if errors %}is-invalid{% endif %}"
+               placeholder="e.g. Raghavendra" value="{{ name }}" required autocomplete="name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input type="tel" name="phone" class="form-control {% if errors %}is-invalid{% endif %}"
+               placeholder="10-digit mobile number" value="{{ phone }}" maxlength="10"
+               pattern="[0-9]{10}" required autocomplete="tel" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-control {% if errors %}is-invalid{% endif %}"
+               placeholder="you@gmail.com" value="{{ email }}" required autocomplete="email" />
+        <div class="text-muted mt-1" style="font-size:.8rem;">📧 OTP and e-ticket will be sent to this email</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 btn-lg" id="continueBtn">
+        Continue to Flight Selection →
+      </button>
+    </form>
+  </div>
+
+  <div class="text-center mt-3 text-muted" style="font-size:.85rem;">
+    Already booked? <a href="{{ url_for('cancel') }}" style="color:var(--red)">Manage your booking</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Phone number – digits only
+  document.querySelector('input[name="phone"]').addEventListener('input', function(){
+    this.value = this.value.replace(/\D/g,'');
+  });
+
+  document.getElementById('bookForm').addEventListener('submit', function(){
+    document.getElementById('continueBtn').innerHTML = '<span class="loading-spinner"></span> Processing…';
+    document.getElementById('continueBtn').disabled = true;
+  });
+</script>
+{% endblock %}

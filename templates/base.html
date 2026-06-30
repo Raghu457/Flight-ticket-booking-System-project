@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}AirAsia – Flight Booking{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="container d-flex align-center justify-between">
+    <a href="{{ url_for('index') }}" class="nav-brand">
+      <span class="plane-icon">✈</span>
+      Air<span>Asia</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('index') }}" class="{% if request.endpoint=='index' %}active{% endif %}">Home</a></li>
+      <li><a href="{{ url_for('book') }}"  class="{% if request.endpoint in ['book','select_flight','select_seat','otp_verification','payment','success'] %}active{% endif %}">Book Flight</a></li>
+      <li><a href="{{ url_for('cancel') }}" class="{% if request.endpoint=='cancel' %}active{% endif %}">Cancel</a></li>
+      <li><a href="{{ url_for('admin_login') }}" class="{% if request.endpoint in ['admin_login','admin_dashboard'] %}active{% endif %}">Admin</a></li>
+      <li><a href="{{ url_for('book') }}" class="btn-nav">Book Now ✈</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="container mt-2">
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ 'danger' if cat=='danger' else cat }}">
+      <span>{{ '⚠' if cat in ['danger','warning'] else ('✓' if cat=='success' else 'ℹ') }}</span>
+      <span>{{ msg }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<!-- PAGE CONTENT -->
+{% block content %}{% endblock %}
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <p>✈ <strong>AirAsia</strong> Flight Booking System &nbsp;|&nbsp; Built by Raghavendra &nbsp;|&nbsp; &copy; 2024</p>
+    <p class="mt-1">From Visakhapatnam (VTZ) to the world 🌏</p>
+  </div>
+</footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

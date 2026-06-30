@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Book – Payment{% endblock %}
+
+{% block content %}
+<div class="container-sm" style="padding-top:2.5rem;padding-bottom:3rem;">
+
+  <!-- Steps -->
+  <div class="steps-bar mb-4">
+    {% set steps = [("✓","Details","done"),("✓","Flight","done"),("✓","Seat","done"),("✓","OTP","done"),("5","Pay","active"),("6","Done","")] %}
+    {% for num,label,state in steps %}
+    <div class="step-item {{ state }}"><div class="step-num">{{ num }}</div><div class="step-label">{{ label }}</div></div>
+    {% if not loop.last %}<div style="flex:1;height:2px;background:{% if state=='done' %}var(--red){% else %}var(--border){% endif %};margin-bottom:1.6rem;"></div>{% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Order Summary -->
+  <div class="card mb-3">
+    <div class="card-header">
+      <h4>📋 Booking Summary</h4>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.8rem;">
+      <div class="d-flex justify-between" style="padding:.5rem 0;border-bottom:1px solid var(--border);">
+        <span class="text-muted">Passenger</span>
+        <span class="text-white fw-700">{{ booking.name }}</span>
+      </div>
+      <div class="d-flex justify-between" style="padding:.5rem 0;border-bottom:1px solid var(--border);">
+        <span class="text-muted">Route</span>
+        <span class="text-white fw-700">VTZ → {{ booking.destination }}</span>
+      </div>
+      <div class="d-flex justify-between" style="padding:.5rem 0;border-bottom:1px solid var(--border);">
+        <span class="text-muted">Seat</span>
+        <span class="text-white fw-700">{{ booking.seat }} ({{ booking.class_type }} Class)</span>
+      </div>
+      <div class="d-flex justify-between" style="padding:.5rem 0;border-bottom:1px solid var(--border);">
+        <span class="text-muted">Email</span>
+        <span class="text-white">{{ booking.email }}</span>
+      </div>
+      <div class="d-flex justify-between" style="padding:.7rem 0;">
+        <span class="text-white fw-700" style="font-size:1.05rem;">Total Amount</span>
+        <span class="text-gold fw-800" style="font-size:1.3rem;">₹{{ "{:,}".format(booking.fare) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Card -->
+  <div class="card">
+    <div class="card-header">
+      <h4>💳 Secure Payment</h4>
+      <p>Powered by Razorpay · SSL Secured</p>
+    </div>
+
+    <div class="text-center mb-4">
+      <div style="display:flex;align-items:center;justify-content:center;gap:.8rem;margin-bottom:1rem;">
+        <div style="padding:.5rem 1rem;background:rgba(255,255,255,.06);border-radius:8px;font-size:.75rem;color:var(--muted);">
+          <div>💳 Cards</div>
+        </div>
+        <div style="padding:.5rem 1rem;background:rgba(255,255,255,.06);border-radius:8px;font-size:.75rem;color:var(--muted);">
+          <div>📱 UPI</div>
+        </div>
+        <div style="padding:.5rem 1rem;background:rgba(255,255,255,.06);border-radius:8px;font-size:.75rem;color:var(--muted);">
+          <div>🏦 Net Banking</div>
+        </div>
+        <div style="padding:.5rem 1rem;background:rgba(255,255,255,.06);border-radius:8px;font-size:.75rem;color:var(--muted);">
+          <div>👛 Wallets</div>
+        </div>
+      </div>
+      <div style="font-size:.8rem;color:var(--muted);">🔒 Your payment is encrypted and secure</div>
+    </div>
+
+    <button class="btn btn-gold btn-lg w-100" onclick="openRazorpay()" id="payBtn">
+      💳 Pay ₹{{ "{:,}".format(booking.fare) }} Securely
+    </button>
+
+    <div class="text-center mt-3 text-muted" style="font-size:.78rem;">
+      By paying you agree to AirAsia's <a href="#" style="color:var(--red)">Terms of Service</a>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden form for payment callback -->
+<form id="paymentForm" action="{{ url_for('payment_callback') }}" method="POST" style="display:none;">
+  <input type="hidden" name="razorpay_order_id"   id="rzp_order_id" />
+  <input type="hidden" name="razorpay_payment_id" id="rzp_payment_id" />
+  <input type="hidden" name="razorpay_signature"  id="rzp_signature" />
+</form>
+{% endblock %}
+
+{% block head %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openRazorpay() {
+  const options = {
+    key:         "{{ key_id }}",
+    amount:      {{ order.amount }},
+    currency:    "INR",
+    name:        "AirAsia",
+    description: "Flight Ticket – {{ booking.destination }} · Seat {{ booking.seat }}",
+    order_id:    "{{ order.id }}",
+    prefill: {
+      name:  "{{ booking.name }}",
+      email: "{{ booking.email }}",
+      contact: "{{ booking.phone }}"
+    },
+    notes: {
+      destination: "{{ booking.destination }}",
+      seat:        "{{ booking.seat }}"
+    },
+    theme: { color: "#e2231a" },
+    handler: function(response) {
+      document.getElementById('rzp_order_id').value   = response.razorpay_order_id;
+      document.getElementById('rzp_payment_id').value = response.razorpay_payment_id;
+      document.getElementById('rzp_signature').value  = response.razorpay_signature;
+      document.getElementById('payBtn').innerHTML      = '<span class="loading-spinner"></span> Confirming…';
+      document.getElementById('payBtn').disabled       = true;
+      document.getElementById('paymentForm').submit();
+    },
+    modal: {
+      ondismiss: function() {
+        // User closed the modal – do nothing
+      }
+    }
+  };
+
+  const rzp = new Razorpay(options);
+  rzp.on('payment.failed', function(response) {
+    alert('Payment failed: ' + response.error.description + '\nPlease try again.');
+  });
+  rzp.open();
+}
+</script>
+{% endblock %}

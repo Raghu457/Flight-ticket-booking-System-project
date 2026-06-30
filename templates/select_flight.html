@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Book – Select Flight{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2.5rem;padding-bottom:3rem;">
+
+  <!-- Steps -->
+  <div class="steps-bar mb-4">
+    {% set steps = [("✓","Details","done"),("2","Flight","active"),("3","Seat",""),("4","OTP",""),("5","Pay",""),("6","Done","")] %}
+    {% for num,label,state in steps %}
+    <div class="step-item {{ state }}">
+      <div class="step-num">{{ num }}</div>
+      <div class="step-label">{{ label }}</div>
+    </div>
+    {% if not loop.last %}<div style="flex:1;height:2px;background:{% if state=='done' %}var(--red){% else %}var(--border){% endif %};margin-bottom:1.6rem;"></div>{% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="page-header" style="padding-top:0;">
+    <h2>Choose Your Destination ✈</h2>
+    <p>All flights depart from Visakhapatnam International Airport (VTZ)</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('select_flight') }}" id="flightForm">
+    <input type="hidden" name="destination" id="selectedDestination" />
+
+    <!-- International -->
+    <div class="mb-3">
+      <h5 style="font-size:.8rem;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:.8rem;">🌐 International Flights</h5>
+      <div class="flight-grid">
+        {% for f in flights.international %}
+        <div class="flight-card" onclick="selectFlight('{{ f.city }}', this)" data-city="{{ f.city }}">
+          <span class="flight-type-badge badge-intl">International</span>
+          <div class="flight-route">
+            <span class="city">VTZ</span>
+            <span class="arrow">→</span>
+            <span class="city">{{ f.code }}</span>
+            <span style="margin-left:auto;font-size:1.6rem;">{{ f.flag }}</span>
+          </div>
+          <div class="flight-code">Visakhapatnam → {{ f.city }}</div>
+          <div class="text-muted mb-2" style="font-size:.8rem;">📍 {{ f.airport }}</div>
+          <div class="flight-meta mb-2">
+            <span>⏱ {{ f.duration }}</span>
+          </div>
+          <div class="divider mb-2" style="margin:.8rem 0;"></div>
+          <div class="flight-fare">
+            <div class="d-flex justify-between">
+              <div><div class="label">Economy</div><div class="price">₹{{ "{:,}".format(f.fare_e[0]) }} – ₹{{ "{:,}".format(f.fare_e[1]) }}</div></div>
+              <div><div class="label">Business</div><div class="price">₹{{ "{:,}".format(f.fare_b[0]) }} – ₹{{ "{:,}".format(f.fare_b[1]) }}</div></div>
+            </div>
+          </div>
+          <div class="mt-2" style="font-size:.78rem;color:var(--red);font-weight:600;display:none;" class="select-indicator">✓ Selected</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Domestic -->
+    <div class="mb-4">
+      <h5 style="font-size:.8rem;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:.8rem;">🇮🇳 Domestic Flights</h5>
+      <div class="flight-grid">
+        {% for f in flights.domestic %}
+        <div class="flight-card" onclick="selectFlight('{{ f.city }}', this)" data-city="{{ f.city }}">
+          <span class="flight-type-badge badge-dom">Domestic</span>
+          <div class="flight-route">
+            <span class="city">VTZ</span>
+            <span class="arrow">→</span>
+            <span class="city">{{ f.code }}</span>
+            <span style="margin-left:auto;font-size:1.6rem;">{{ f.flag }}</span>
+          </div>
+          <div class="flight-code">Visakhapatnam → {{ f.city }}</div>
+          <div class="text-muted mb-2" style="font-size:.8rem;">📍 {{ f.airport }}</div>
+          <div class="flight-meta mb-2">
+            <span>⏱ {{ f.duration }}</span>
+          </div>
+          <div class="divider" style="margin:.8rem 0;"></div>
+          <div class="flight-fare">
+            <div class="d-flex justify-between">
+              <div><div class="label">Economy</div><div class="price">₹{{ "{:,}".format(f.fare_e[0]) }} – ₹{{ "{:,}".format(f.fare_e[1]) }}</div></div>
+              <div><div class="label">Business</div><div class="price">₹{{ "{:,}".format(f.fare_b[0]) }} – ₹{{ "{:,}".format(f.fare_b[1]) }}</div></div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="text-center">
+      <button type="submit" class="btn btn-primary btn-lg" id="continueBtn" disabled>
+        Select a destination to continue →
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedCity = null;
+
+function selectFlight(city, el) {
+  // Deselect all
+  document.querySelectorAll('.flight-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCity = city;
+  document.getElementById('selectedDestination').value = city;
+
+  const btn = document.getElementById('continueBtn');
+  btn.disabled = false;
+  btn.textContent = `Continue with ${city} →`;
+}
+
+document.getElementById('flightForm').addEventListener('submit', function(e){
+  if (!selectedCity) { e.preventDefault(); return; }
+  document.getElementById('continueBtn').innerHTML = '<span class="loading-spinner"></span> Loading seats…';
+  document.getElementById('continueBtn').disabled = true;
+});
+</script>
+{% endblock %}

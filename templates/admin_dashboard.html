@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem;">
+
+  <div class="d-flex align-center justify-between mb-4">
+    <div>
+      <h2 class="text-white fw-800" style="font-family:'Poppins',sans-serif;">Admin Dashboard</h2>
+      <p class="text-muted">Manage all AirAsia bookings</p>
+    </div>
+    <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+  </div>
+
+  <!-- Stats -->
+  {% set total    = records|length %}
+  {% set paid     = records|selectattr('status','equalto','Paid')|list|length %}
+  {% set pending  = records|selectattr('status','equalto','Pending')|list|length %}
+  {% set revenue  = records|selectattr('status','equalto','Paid')|sum(attribute='fare') %}
+
+  <div class="grid-4 mb-4">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-red">✈</div>
+      <div><div class="stat-value">{{ total }}</div><div class="stat-label">Total Bookings</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-green">✅</div>
+      <div><div class="stat-value">{{ paid }}</div><div class="stat-label">Confirmed</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-gold">⏳</div>
+      <div><div class="stat-value">{{ pending }}</div><div class="stat-label">Pending</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-blue">₹</div>
+      <div><div class="stat-value">{{ "{:,}".format(revenue) }}</div><div class="stat-label">Total Revenue (₹)</div></div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div style="padding:1.5rem 1.5rem 0;border-bottom:1px solid var(--border);margin-bottom:0;">
+      <h4 class="text-white fw-700 mb-3">All Bookings</h4>
+    </div>
+    {% if records %}
+    <div style="overflow-x:auto;">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Ticket ID</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Destination</th>
+            <th>Seat</th>
+            <th>Class</th>
+            <th>Fare</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td><span style="font-family:'Poppins',sans-serif;font-weight:700;color:var(--gold);">{{ r.ticketID or '–' }}</span></td>
+            <td class="fw-700">{{ r.name }}</td>
+            <td class="text-muted">{{ r.phnum }}</td>
+            <td class="text-muted" style="font-size:.82rem;">{{ r.gmail }}</td>
+            <td>{{ r.destination or '–' }}</td>
+            <td><strong>{{ r.seat or '–' }}</strong></td>
+            <td class="text-muted">{{ r.class_type or '–' }}</td>
+            <td class="text-gold fw-700">{{ '₹{:,}'.format(r.fare) if r.fare else '–' }}</td>
+            <td>
+              <span class="badge {{ 'badge-paid' if r.status=='Paid' else 'badge-pending' }}">
+                {{ r.status or 'Pending' }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center" style="padding:3rem;">
+      <div style="font-size:2.5rem;margin-bottom:.8rem;">📭</div>
+      <div class="text-muted">No bookings found in the database.</div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

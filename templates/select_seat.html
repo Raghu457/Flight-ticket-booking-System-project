@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Book – Select Seat{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2.5rem;padding-bottom:3rem;">
+
+  <!-- Steps -->
+  <div class="steps-bar mb-4">
+    {% set steps = [("✓","Details","done"),("✓","Flight","done"),("3","Seat","active"),("4","OTP",""),("5","Pay",""),("6","Done","")] %}
+    {% for num,label,state in steps %}
+    <div class="step-item {{ state }}"><div class="step-num">{{ num }}</div><div class="step-label">{{ label }}</div></div>
+    {% if not loop.last %}<div style="flex:1;height:2px;background:{% if state=='done' %}var(--red){% else %}var(--border){% endif %};margin-bottom:1.6rem;"></div>{% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Booking Summary -->
+  <div class="booking-summary mb-3">
+    <div class="summary-item"><div class="summary-label">Passenger</div><div class="summary-value">{{ booking.name }}</div></div>
+    <div class="summary-item"><div class="summary-label">Destination</div><div class="summary-value">{{ booking.destination }} ({{ booking.flight.code }})</div></div>
+    <div class="summary-item"><div class="summary-label">From</div><div class="summary-value">Visakhapatnam (VTZ)</div></div>
+    <div class="summary-item"><div class="summary-label">Duration</div><div class="summary-value">{{ booking.flight.duration }}</div></div>
+  </div>
+
+  <div class="grid-2" style="align-items:start;">
+
+    <!-- Seat Map -->
+    <div class="card">
+      <div class="card-header">
+        <h4>🪑 Select Your Seat</h4>
+        <p>Click a seat to select it • Booked seats are greyed out</p>
+      </div>
+
+      <div class="seat-map-wrapper">
+        <!-- Cockpit -->
+        <div class="seat-cockpit">✈</div>
+
+        <!-- Business Class -->
+        <div class="seat-class-label">Business Class (B1–B8) · ₹{{ "{:,}".format(booking.flight.fare_b[0]) }}–₹{{ "{:,}".format(booking.flight.fare_b[1]) }}</div>
+        {% for row in [(1,2,3,4),(5,6,7,8)] %}
+        <div class="seat-row">
+          {% for i in [row[0],row[1]] %}
+          <div class="seat seat-business" id="B{{ i }}" onclick="selectSeat('B{{ i }}','Business')">B{{ i }}</div>
+          {% endfor %}
+          <div class="seat-aisle"></div>
+          {% for i in [row[2],row[3]] %}
+          <div class="seat seat-business" id="B{{ i }}" onclick="selectSeat('B{{ i }}','Business')">B{{ i }}</div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+        <!-- Economy Class -->
+        <div class="seat-class-label" style="margin-top:1rem;">Economy Class (E1–E16) · ₹{{ "{:,}".format(booking.flight.fare_e[0]) }}–₹{{ "{:,}".format(booking.flight.fare_e[1]) }}</div>
+        {% for row in [(1,2,3,4),(5,6,7,8),(9,10,11,12),(13,14,15,16)] %}
+        <div class="seat-row">
+          {% for i in [row[0],row[1]] %}
+          <div class="seat seat-economy" id="E{{ i }}" onclick="selectSeat('E{{ i }}','Economy')">E{{ i }}</div>
+          {% endfor %}
+          <div class="seat-aisle"></div>
+          {% for i in [row[2],row[3]] %}
+          <div class="seat seat-economy" id="E{{ i }}" onclick="selectSeat('E{{ i }}','Economy')">E{{ i }}</div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+        <!-- Legend -->
+        <div class="seat-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(245,166,35,.4);border:1px solid var(--gold);"></div>Business</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(79,195,247,.3);border:1px solid var(--info);"></div>Economy</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red);"></div>Selected</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,.05);border:1px solid var(--border);"></div>Booked</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selection Panel -->
+    <div>
+      <div class="card mb-3" id="selectionPanel" style="display:none;">
+        <div class="card-header">
+          <h4>Your Selection</h4>
+        </div>
+
+        <div class="booking-summary mb-3">
+          <div class="summary-item"><div class="summary-label">Seat</div><div class="summary-value" id="selectedSeatDisplay">–</div></div>
+          <div class="summary-item"><div class="summary-label">Class</div><div class="summary-value" id="selectedClassDisplay">–</div></div>
+          <div class="summary-item"><div class="summary-label">Est. Fare</div><div class="summary-value text-gold" id="selectedFareDisplay">–</div></div>
+        </div>
+
+        <form method="POST" action="{{ url_for('select_seat') }}" id="seatForm">
+          <input type="hidden" name="seat"       id="seatInput" />
+          <input type="hidden" name="class_type" id="classInput" />
+          <button type="submit" class="btn btn-primary w-100 btn-lg" id="confirmSeatBtn">
+            Confirm Seat & Proceed to OTP →
+          </button>
+        </form>
+      </div>
+
+      <div class="card glass" id="pickPrompt">
+        <div class="text-center" style="padding:1.5rem 0;">
+          <div style="font-size:3rem;margin-bottom:1rem;">🪑</div>
+          <h5 class="text-white mb-2">No seat selected</h5>
+          <p class="text-muted" style="font-size:.88rem;">Click any available seat on the map to select it.</p>
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <h5 class="text-white mb-2 fw-700" style="font-size:.9rem;">ℹ Fare Information</h5>
+        <div class="text-muted" style="font-size:.83rem;line-height:1.8;">
+          <div>🟡 <strong class="text-gold">Business Class:</strong> ₹{{ "{:,}".format(booking.flight.fare_b[0]) }} – ₹{{ "{:,}".format(booking.flight.fare_b[1]) }}</div>
+          <div>🔵 <strong class="text-white">Economy Class:</strong> ₹{{ "{:,}".format(booking.flight.fare_e[0]) }} – ₹{{ "{:,}".format(booking.flight.fare_e[1]) }}</div>
+          <div class="mt-2" style="color:rgba(255,255,255,.4);">* Exact fare is assigned at booking and visible after selection.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const fareRanges = {
+  Business: [{{ booking.flight.fare_b[0] }}, {{ booking.flight.fare_b[1] }}],
+  Economy:  [{{ booking.flight.fare_e[0] }}, {{ booking.flight.fare_e[1] }}]
+};
+let currentSeat = null;
+
+// Fetch booked seats & mark them
+fetch('/api/seats/{{ booking.destination }}')
+  .then(r => r.json())
+  .then(data => {
+    data.booked_seats.forEach(s => {
+      const el = document.getElementById(s);
+      if (el) {
+        el.classList.add('seat-booked');
+        el.onclick = null;
+        el.title = 'Already booked';
+      }
+    });
+  });
+
+function selectSeat(seat, cls) {
+  // Remove previous selection highlight
+  if (currentSeat) {
+    const prev = document.getElementById(currentSeat);
+    if (prev) prev.classList.remove('selected');
+  }
+
+  const el = document.getElementById(seat);
+  if (!el || el.classList.contains('seat-booked')) return;
+
+  el.classList.add('selected');
+  currentSeat = seat;
+
+  const lo = fareRanges[cls][0], hi = fareRanges[cls][1];
+  const estFare = Math.floor(Math.random() * (hi - lo + 1)) + lo;
+
+  document.getElementById('selectedSeatDisplay').textContent  = seat;
+  document.getElementById('selectedClassDisplay').textContent = cls + ' Class';
+  document.getElementById('selectedFareDisplay').textContent  = '₹' + estFare.toLocaleString('en-IN');
+  document.getElementById('seatInput').value  = seat;
+  document.getElementById('classInput').value = cls;
+
+  document.getElementById('selectionPanel').style.display = 'block';
+  document.getElementById('pickPrompt').style.display     = 'none';
+}
+
+document.getElementById('seatForm').addEventListener('submit', function(){
+  document.getElementById('confirmSeatBtn').innerHTML = '<span class="loading-spinner"></span> Processing…';
+  document.getElementById('confirmSeatBtn').disabled = true;
+});
+</script>
+{% endblock %}

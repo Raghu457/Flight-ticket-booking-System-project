@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}AirAsia – Fly the World{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge pulse">✈ Now Booking – Visakhapatnam to World</div>
+    <h1 class="fade-in-up">
+      Fly <span class="highlight">Anywhere</span><br/>with Confidence
+    </h1>
+    <p class="fade-in-up" style="animation-delay:.1s">
+      Book your seat in minutes. Real-time OTP verification, secure Razorpay payment, and instant e-ticket delivery.
+    </p>
+    <div class="hero-actions fade-in-up" style="animation-delay:.2s">
+      <a href="{{ url_for('book') }}" class="btn btn-primary btn-lg">Book a Flight ✈</a>
+      <a href="{{ url_for('cancel') }}" class="btn btn-secondary btn-lg">Manage Booking</a>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section style="padding: 3rem 0;">
+  <div class="container">
+    <div class="grid-3 mb-4">
+      <div class="card text-center fade-in-up">
+        <div style="font-size:2.2rem;margin-bottom:.8rem;">🔐</div>
+        <h4 class="text-white fw-700 mb-1">OTP Verified</h4>
+        <p class="text-muted" style="font-size:.88rem;">Every booking is secured with a 6-digit OTP sent to your email.</p>
+      </div>
+      <div class="card text-center fade-in-up" style="animation-delay:.1s">
+        <div style="font-size:2.2rem;margin-bottom:.8rem;">💳</div>
+        <h4 class="text-white fw-700 mb-1">Razorpay Payments</h4>
+        <p class="text-muted" style="font-size:.88rem;">Pay securely with cards, UPI, net banking and more via Razorpay.</p>
+      </div>
+      <div class="card text-center fade-in-up" style="animation-delay:.2s">
+        <div style="font-size:2.2rem;margin-bottom:.8rem;">🎫</div>
+        <h4 class="text-white fw-700 mb-1">Instant E-Ticket</h4>
+        <p class="text-muted" style="font-size:.88rem;">Your boarding pass is emailed instantly upon successful payment.</p>
+      </div>
+    </div>
+
+    <!-- AVAILABLE ROUTES -->
+    <div class="card">
+      <div class="card-header">
+        <h4>🌏 Available Routes from Visakhapatnam (VTZ)</h4>
+        <p>Choose from our international and domestic destinations</p>
+      </div>
+
+      <h5 class="text-muted mb-2" style="font-size:.8rem;letter-spacing:1.5px;text-transform:uppercase;">🌐 International</h5>
+      <div class="flight-grid mb-3">
+        {% for f in flights.international %}
+        <div class="flight-card">
+          <span class="flight-type-badge badge-intl">International</span>
+          <div class="flight-route">
+            <span class="city">VTZ</span>
+            <span class="arrow">→</span>
+            <span class="city">{{ f.code }}</span>
+            <span style="margin-left:auto;font-size:1.4rem;">{{ f.flag }}</span>
+          </div>
+          <div class="flight-code">Visakhapatnam → {{ f.city }} · {{ f.airport }}</div>
+          <div class="flight-meta">
+            <span>⏱ {{ f.duration }}</span>
+          </div>
+          <div class="flight-fare mt-1">
+            <span class="label">Economy from </span><span class="price">₹{{ "{:,}".format(f.fare_e[0]) }}</span>
+            &nbsp;|&nbsp;
+            <span class="label">Business from </span><span class="price">₹{{ "{:,}".format(f.fare_b[0]) }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <h5 class="text-muted mb-2" style="font-size:.8rem;letter-spacing:1.5px;text-transform:uppercase;">🇮🇳 Domestic</h5>
+      <div class="flight-grid">
+        {% for f in flights.domestic %}
+        <div class="flight-card">
+          <span class="flight-type-badge badge-dom">Domestic</span>
+          <div class="flight-route">
+            <span class="city">VTZ</span>
+            <span class="arrow">→</span>
+            <span class="city">{{ f.code }}</span>
+            <span style="margin-left:auto;font-size:1.4rem;">{{ f.flag }}</span>
+          </div>
+          <div class="flight-code">Visakhapatnam → {{ f.city }} · {{ f.airport }}</div>
+          <div class="flight-meta">
+            <span>⏱ {{ f.duration }}</span>
+          </div>
+          <div class="flight-fare mt-1">
+            <span class="label">Economy from </span><span class="price">₹{{ "{:,}".format(f.fare_e[0]) }}</span>
+            &nbsp;|&nbsp;
+            <span class="label">Business from </span><span class="price">₹{{ "{:,}".format(f.fare_b[0]) }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="text-center mt-4">
+        <a href="{{ url_for('book') }}" class="btn btn-primary">Book Your Seat Now ✈</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

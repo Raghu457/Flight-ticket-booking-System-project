@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Book – OTP Verification{% endblock %}
+
+{% block content %}
+<div class="container-sm" style="padding-top:2.5rem;padding-bottom:3rem;">
+
+  <!-- Steps -->
+  <div class="steps-bar mb-4">
+    {% set steps = [("✓","Details","done"),("✓","Flight","done"),("✓","Seat","done"),("4","OTP","active"),("5","Pay",""),("6","Done","")] %}
+    {% for num,label,state in steps %}
+    <div class="step-item {{ state }}"><div class="step-num">{{ num }}</div><div class="step-label">{{ label }}</div></div>
+    {% if not loop.last %}<div style="flex:1;height:2px;background:{% if state=='done' %}var(--red){% else %}var(--border){% endif %};margin-bottom:1.6rem;"></div>{% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="text-center mb-4">
+      <div style="width:72px;height:72px;border-radius:50%;background:rgba(226,35,26,.12);border:2px solid rgba(226,35,26,.3);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 1rem;">🔐</div>
+      <h3 class="text-white fw-800 mb-1">OTP Verification</h3>
+      <p class="text-muted" style="font-size:.9rem;">
+        A 6-digit OTP has been sent to<br/>
+        <strong class="text-white">{{ booking.email }}</strong>
+      </p>
+    </div>
+
+    <!-- Booking Summary -->
+    <div class="booking-summary mb-4">
+      <div class="summary-item"><div class="summary-label">Seat</div><div class="summary-value">{{ booking.seat }}</div></div>
+      <div class="summary-item"><div class="summary-label">Class</div><div class="summary-value">{{ booking.class_type }}</div></div>
+      <div class="summary-item"><div class="summary-label">Destination</div><div class="summary-value">{{ booking.destination }}</div></div>
+      <div class="summary-item"><div class="summary-label">Fare</div><div class="summary-value text-gold">₹{{ "{:,}".format(booking.fare) }}</div></div>
+    </div>
+
+    <form method="POST" action="{{ url_for('otp_verification') }}" id="otpForm">
+      <div class="form-group">
+        <label class="form-label text-center w-100">Enter 6-digit OTP</label>
+        <div class="otp-inputs" id="otpBoxes">
+          {% for i in range(6) %}
+          <input type="text" class="otp-input" maxlength="1" inputmode="numeric"
+                 pattern="[0-9]" id="otp{{ i }}" data-index="{{ i }}" />
+          {% endfor %}
+        </div>
+        <input type="hidden" name="otp" id="otpHidden" />
+      </div>
+
+      <!-- Timer -->
+      <div class="text-center mb-3" id="timerArea">
+        <span class="text-muted" style="font-size:.85rem;">OTP expires in </span>
+        <span class="text-gold fw-700" id="countdown">10:00</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 btn-lg" id="verifyBtn">
+        Verify OTP & Proceed to Payment →
+      </button>
+    </form>
+
+    <div class="divider"></div>
+    <div class="text-center">
+      <span class="text-muted" style="font-size:.88rem;">Didn't receive the OTP? </span>
+      <a href="{{ url_for('resend_otp') }}" id="resendLink" class="text-red fw-700" style="font-size:.88rem;text-decoration:none;">Resend OTP</a>
+    </div>
+  </div>
+
+  <div class="card glass mt-3">
+    <div class="text-muted" style="font-size:.82rem;line-height:1.9;">
+      <div>📧 Check your spam/junk folder if you don't see the OTP email.</div>
+      <div>⏱ The OTP is valid for 10 minutes.</div>
+      <div>🔒 Never share your OTP with anyone.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// OTP input auto-advance
+const boxes = document.querySelectorAll('.otp-input');
+boxes.forEach((box, idx) => {
+  box.addEventListener('input', function(){
+    this.value = this.value.replace(/\D/g,'');
+    if (this.value && idx < 5) boxes[idx+1].focus();
+    updateHidden();
+  });
+  box.addEventListener('keydown', function(e){
+    if (e.key === 'Backspace' && !this.value && idx > 0) boxes[idx-1].focus();
+  });
+  box.addEventListener('paste', function(e){
+    const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
+    if (pasted.length === 6) {
+      [...pasted].forEach((ch, i) => { if(boxes[i]) boxes[i].value = ch; });
+      boxes[5].focus();
+      updateHidden();
+    }
+    e.preventDefault();
+  });
+});
+
+function updateHidden(){
+  document.getElementById('otpHidden').value = [...boxes].map(b=>b.value).join('');
+}
+
+// Countdown timer (10 mins)
+let seconds = 600;
+const countdownEl = document.getElementById('countdown');
+const timer = setInterval(()=>{
+  if(--seconds <= 0){ clearInterval(timer); countdownEl.textContent='Expired'; countdownEl.style.color='#ff5252'; return; }
+  const m = String(Math.floor(seconds/60)).padStart(2,'0');
+  const s = String(seconds%60).padStart(2,'0');
+  countdownEl.textContent = `${m}:${s}`;
+}, 1000);
+
+document.getElementById('otpForm').addEventListener('submit', function(e){
+  updateHidden();
+  const val = document.getElementById('otpHidden').value;
+  if(val.length !== 6){
+    e.preventDefault();
+    alert('Please enter the complete 6-digit OTP.');
+    return;
+  }
+  document.getElementById('verifyBtn').innerHTML = '<span class="loading-spinner"></span> Verifying…';
+  document.getElementById('verifyBtn').disabled = true;
+});
+
+// Auto-focus first box
+boxes[0].focus();
+</script>
+{% endblock %}
